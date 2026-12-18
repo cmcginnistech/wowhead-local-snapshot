@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wowhead Local Snapshot</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #12100c;
+      --panel: #1c1812;
+      --line: #3a3122;
+      --text: #f4ecdc;
+      --muted: #cbbfa6;
+      --gold: #e4b04a;
+      --gold-deep: #8a6420;
+      --danger: #ffb4a8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(1200px 500px at 10% -10%, rgba(228, 176, 74, 0.16), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      font: 16px/1.5 Georgia, "Palatino Linotype", Palatino, serif;
+    }
+    main {
+      width: min(820px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 48px 0 64px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 40px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+    .lede {
+      margin: 0 0 28px;
+      max-width: 62ch;
+      color: var(--muted);
+    }
+    form, .result, .history {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px;
+    }
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-family: "Segoe UI", sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+    .row { display: flex; gap: 10px; }
+    .token-row { margin-top: 12px; }
+    .token-row input { width: 100%; }
+    input[type="url"], input[type="password"] {
+      flex: 1;
+      min-width: 0;
+      border: 1px solid var(--line);
+      background: #0e0c09;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font: 15px/1.4 "Segoe UI", sans-serif;
+    }
+    button, .open {
+      border: 0;
+      border-radius: 10px;
+      background: linear-gradient(#f0c56a, var(--gold) 40%, #c48a22);
+      color: #241804;
+      font: 700 15px/1 "Segoe UI", sans-serif;
+      padding: 13px 16px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+    }
+    button:disabled { opacity: 0.55; cursor: progress; }
+    .status {
+      min-height: 1.4em;
+      margin: 14px 2px 0;
+      font-family: "Segoe UI", sans-serif;
+      color: var(--muted);
+    }
+    .status.error { color: var(--danger); }
+    .result { display: none; margin-top: 16px; }
+    .result.show { display: block; }
+    .result h2 { margin: 0 0 8px; font-size: 22px; }
+    .result p { margin: 0 0 12px; color: var(--muted); font-family: "Segoe UI", sans-serif; }
+    .path {
+      margin: 0 0 14px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #0e0c09;
+      color: #f4ecdc;
+      font: 13px/1.45 Consolas, "Cascadia Mono", monospace;
+      word-break: break-all;
+    }
+    .history { margin-top: 22px; }
+    .history h2 { margin: 0 0 12px; font-size: 20px; }
+    ul { list-style: none; margin: 0; padding: 0; }
+    li {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: baseline;
+      padding: 10px 0;
+      border-top: 1px solid var(--line);
+      font-family: "Segoe UI", sans-serif;
+    }
+    li a { color: var(--gold); min-width: 0; overflow-wrap: anywhere; }
+    .empty, .meta { color: var(--muted); font-size: 14px; }
+    .meta { flex: none; white-space: nowrap; }
+    .folder { margin-top: 12px; color: var(--muted); font-family: "Segoe UI", sans-serif; font-size: 13px; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Wowhead, kept local</h1>
+    <p class="lede">Paste a Wowhead link. The app opens it in Chrome, waits until the guide is on the page, then saves one HTML file with the article, icons, and styling. Ad frames and Wowhead’s scripts stay out, so the saved page does not keep waking the browser.</p>
+    <form id="form">
+      <label for="url">Wowhead link</label>
+      <div class="row">
+        <input id="url" type="url" required placeholder="https://www.wowhead.com/forever/guide/classes/mage/frost/bis-gear" value="https://www.wowhead.com/forever/guide/classes/mage/frost/bis-gear">
+        <button id="save" type="submit">Save page</button>
+      </div>
+      <div id="token-row" class="token-row" hidden>
+        <label for="token">Access passphrase</label>
+        <input id="token" type="password" autocomplete="current-password" placeholder="Enter the passphrase once">
+      </div>
+      <p id="status" class="status">Chrome has to be installed. A guide usually takes half a minute.</p>
+    </form>
+    <section id="result" class="result">
+      <h2 id="result-title"></h2>
+      <p id="result-meta"></p>
+      <p id="result-path" class="path"></p>
+      <a id="result-open" class="open" href="#" target="_blank" rel="noopener">Open snapshot</a>
+    </section>
+    <section class="history">
+      <h2>Saved pages</h2>
+      <ul id="list"></ul>
+      <p id="folder" class="folder"></p>
+    </section>
+  </main>
+  <script>
+    const form = document.querySelector("#form");
+    const urlInput = document.querySelector("#url");
+    const saveButton = document.querySelector("#save");
+    const status = document.querySelector("#status");
+    const result = document.querySelector("#result");
+    const list = document.querySelector("#list");
+    const folder = document.querySelector("#folder");
+    const tokenRow = document.querySelector("#token-row");
+    const tokenInput = document.querySelector("#token");
+    const cloud = !["127.0.0.1", "localhost"].includes(location.hostname);
+
+    if (cloud) {
+      tokenRow.hidden = false;
+      tokenInput.required = true;
+      tokenInput.value = localStorage.getItem("snapshot-token") || "";
+      document.querySelector("h1").textContent = "Wowhead, kept clean";
+      document.querySelector(".lede").textContent = "Paste a Wowhead link. Cloudflare opens it in a browser, waits until the guide is on the page, then saves one HTML file with the article, icons, and styling. Ad frames and Wowhead’s scripts stay out.";
+      status.textContent = "Free plan: about 10 minutes of browser time per day. A guide usually takes under a minute.";
+    }
+
+    async function unlock() {
+      if (!cloud) return;
+      localStorage.setItem("snapshot-token", tokenInput.value);
+      const response = await fetch("/api/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: tokenInput.value }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "That access passphrase is not right.");
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + " B";
+      if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + " KB";
+      return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+    }
+
+    function formatWhen(iso) {
+      return new Date(iso).toLocaleString();
+    }
+
+    async function refreshList() {
+      const response = await fetch("/api/snapshots");
+      if (response.status === 401) {
+        folder.textContent = "Enter the access passphrase, then save a page.";
+        list.innerHTML = "";
+        return;
+      }
+      const data = await response.json();
+      folder.textContent = "Files are saved in " + data.snapshotsDir;
+      list.innerHTML = "";
+      if (!data.snapshots.length) {
+        const item = document.createElement("li");
+        item.className = "empty";
+        item.textContent = "No snapshots yet.";
+        list.append(item);
+        return;
+      }
+      for (const snapshot of data.snapshots) {
+        const item = document.createElement("li");
+        const link = document.createElement("a");
+        link.href = "/files/" + encodeURIComponent(snapshot.name);
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.textContent = snapshot.name;
+        const meta = document.createElement("span");
+        meta.className = "meta";
+        meta.textContent = formatWhen(snapshot.mtime) + " · " + formatBytes(snapshot.bytes);
+        item.append(link, meta);
+        list.append(item);
+      }
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      saveButton.disabled = true;
+      status.className = "status";
+      status.textContent = "Opening the page and stripping ads. This stays on this step until Chrome finishes.";
+      result.classList.remove("show");
+      try {
+        await unlock();
+        const response = await fetch("/api/snapshot", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: urlInput.value.trim() }),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Snapshot failed.");
+        document.querySelector("#result-title").textContent = data.title || "Snapshot saved";
+        document.querySelector("#result-meta").textContent =
+          formatBytes(data.bytes) + " · " + data.tooltips + " tooltips saved in the file · " + data.links + " unique links";
+        document.querySelector("#result-path").textContent = data.filePath;
+        const open = document.querySelector("#result-open");
+        open.href = data.openUrl;
+        result.classList.add("show");
+        status.textContent = "Saved. The page keeps Wowhead’s look, without the ad scripts.";
+        await refreshList();
+        if (![...list.querySelectorAll("a")].some((link) => link.textContent === data.fileName)) {
+          const item = document.createElement("li");
+          const link = document.createElement("a");
+          link.href = data.openUrl;
+          link.target = "_blank";
+          link.rel = "noopener";
+          link.textContent = data.fileName;
+          const meta = document.createElement("span");
+          meta.className = "meta";
+          meta.textContent = formatWhen(new Date().toISOString()) + " · " + formatBytes(data.bytes);
+          item.append(link, meta);
+          const empty = list.querySelector(".empty");
+          if (empty) empty.remove();
+          list.prepend(item);
+        }
+      } catch (error) {
+        status.className = "status error";
+        status.textContent = error.message || "Snapshot failed.";
+      } finally {
+        saveButton.disabled = false;
+      }
+    });
+
+    if (cloud) {
+      tokenInput.addEventListener("change", async () => {
+        try {
+          await unlock();
+          status.className = "status";
+          status.textContent = "Passphrase saved in this browser.";
+          await refreshList();
+        } catch (error) {
+          status.className = "status error";
+          status.textContent = error.message || "That access passphrase is not right.";
+        }
+      });
+    }
+
+    refreshList();
+  </script>
+</body>
+</html>
